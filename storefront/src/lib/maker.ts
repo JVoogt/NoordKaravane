@@ -3,6 +3,7 @@
 const MAKERS: Record<string, string> = {
   victron: 'Victron Energy', renogy: 'Renogy', lumeno: 'Lumeno', ring: 'Ring', agv: 'AGV',
   rambler: 'Rambler', campaholix: 'Campaholix', kampi: 'Kampi',
+  cadac: 'Cadac', born: 'Born Free', braaimaxx: 'BraaiMaxx', maxx: 'Maxx',
 };
 
 export function makerBrand(title: string | null | undefined): string | null {

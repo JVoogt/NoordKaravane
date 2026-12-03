@@ -13,4 +13,5 @@ export const CATEGORY_IMAGES: Record<string, string> = {
   'victron-energy': '/products/victron-multiplus-230v-1.webp',
   'renogy': '/products/renogy-pure-sine-wave-inverter-1.webp',
   'solar-power': '/products/renogy-200w-flexible-monocrystalline-solar-panel-1.webp',
+  'gas-braai': '/products/braaimaxx-stratos-3-burner-patio-braai-1.webp',
 };

@@ -15,7 +15,14 @@ const MAKERS: Record<string, string> = {
   rambler: "Rambler",
   campaholix: "Campaholix",
   kampi: "Kampi",
+  cadac: "Cadac",
+  born: "Born Free",
+  braaimaxx: "BraaiMaxx",
+  maxx: "Maxx",
 }
+
+/** Cadac SA's house brands: their supplier SKUs (`CAD-<Cadac code>`) wrap Cadac's own product code. */
+const CADAC_BRANDS = new Set(["Cadac", "Born Free", "BraaiMaxx", "Maxx"])
 
 export function makerBrand(title: unknown): string {
   const first = String(title ?? "").trim().split(/\s+/)[0]?.toLowerCase().replace(/[^a-z0-9]/g, "") ?? ""
@@ -23,14 +30,15 @@ export function makerBrand(title: unknown): string {
 }
 
 /**
- * Supplier SKUs for Victron (`VIC-<part number>`) and Renogy (`LEI-<Renogy SKU>`) wrap the maker's own
- * part number; everything else has no known MPN.
+ * Supplier SKUs for Victron (`VIC-<part number>`), Renogy (`LEI-<Renogy SKU>`) and the Cadac brands
+ * (`CAD-<Cadac code>`) wrap the maker's own part number; everything else has no known MPN.
  */
 export function makerMpn(title: unknown, sku: unknown): string | null {
   const s = String(sku ?? "").trim()
   const brand = makerBrand(title)
   if (brand === "Victron Energy" && /^VIC-[A-Z0-9]{6,}$/i.test(s)) return s.slice(4)
   if (brand === "Renogy" && /^LEI-.+/i.test(s)) return s.slice(4)
+  if (CADAC_BRANDS.has(brand) && /^CAD-.+/i.test(s) && !/-GROUP$/i.test(s)) return s.slice(4)
   return null
 }
 
