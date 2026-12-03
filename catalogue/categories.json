@@ -37,7 +37,7 @@
     "name": "Gas & Braai",
     "parent": null,
     "parent_handle": null,
-    "count": 135
+    "count": 140
   },
   {
     "id": 20,
@@ -317,7 +317,7 @@
     "name": "Braai Tools & Accessories",
     "parent": "Gas & Braai",
     "parent_handle": "gas-braai",
-    "count": 31
+    "count": 33
   },
   {
     "id": 4150,
@@ -341,7 +341,7 @@
     "name": "Gas Heaters",
     "parent": "Gas & Braai",
     "parent_handle": "gas-braai",
-    "count": 6
+    "count": 8
   },
   {
     "id": 4155,
@@ -349,7 +349,7 @@
     "name": "Gas Spares & Parts",
     "parent": "Gas & Braai",
     "parent_handle": "gas-braai",
-    "count": 37
+    "count": 38
   },
   {
     "id": 4149,
