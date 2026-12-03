@@ -504,14 +504,6 @@
     "count": 68
   },
   {
-    "id": 4156,
-    "handle": "generators",
-    "name": "Generators",
-    "parent": "Solar & Power",
-    "parent_handle": "solar-power",
-    "count": 0
-  },
-  {
     "id": 1099,
     "handle": "inverters-chargers",
     "name": "Inverters & Chargers",
