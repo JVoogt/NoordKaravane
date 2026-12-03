@@ -21,7 +21,7 @@
     "name": "Camping Gear & Equipment",
     "parent": null,
     "parent_handle": null,
-    "count": 94
+    "count": 117
   },
   {
     "id": 1095,
@@ -29,7 +29,15 @@
     "name": "Caravan Parts",
     "parent": null,
     "parent_handle": null,
-    "count": 205
+    "count": 224
+  },
+  {
+    "id": 4146,
+    "handle": "gas-braai",
+    "name": "Gas & Braai",
+    "parent": null,
+    "parent_handle": null,
+    "count": 140
   },
   {
     "id": 20,
@@ -37,7 +45,7 @@
     "name": "KampiHost Essentials",
     "parent": null,
     "parent_handle": null,
-    "count": 11
+    "count": 12
   },
   {
     "id": 1096,
@@ -45,7 +53,7 @@
     "name": "Lighting",
     "parent": null,
     "parent_handle": null,
-    "count": 61
+    "count": 69
   },
   {
     "id": 19,
@@ -77,7 +85,7 @@
     "name": "Stickers & Decals",
     "parent": null,
     "parent_handle": null,
-    "count": 7
+    "count": 8
   },
   {
     "id": 1116,
@@ -85,7 +93,7 @@
     "name": "Tents, Awnings & Roof-top Tents",
     "parent": null,
     "parent_handle": null,
-    "count": 20
+    "count": 22
   },
   {
     "id": 4135,
@@ -157,7 +165,7 @@
     "name": "Bags & Storage",
     "parent": "Camping Gear & Equipment",
     "parent_handle": "camping-gear",
-    "count": 7
+    "count": 9
   },
   {
     "id": 23,
@@ -173,7 +181,7 @@
     "name": "Camp Furniture",
     "parent": "Camping Gear & Equipment",
     "parent_handle": "camping-gear",
-    "count": 2
+    "count": 10
   },
   {
     "id": 1120,
@@ -181,7 +189,7 @@
     "name": "Camping Accessories",
     "parent": "Camping Gear & Equipment",
     "parent_handle": "camping-gear",
-    "count": 37
+    "count": 40
   },
   {
     "id": 26,
@@ -189,7 +197,7 @@
     "name": "Cooling & Ice",
     "parent": "Camping Gear & Equipment",
     "parent_handle": "camping-gear",
-    "count": 2
+    "count": 7
   },
   {
     "id": 1118,
@@ -213,7 +221,7 @@
     "name": "Sleeping & Bedding",
     "parent": "Camping Gear & Equipment",
     "parent_handle": "camping-gear",
-    "count": 2
+    "count": 7
   },
   {
     "id": 25,
@@ -261,7 +269,7 @@
     "name": "Gas Fittings",
     "parent": "Caravan Parts",
     "parent_handle": "caravan-parts",
-    "count": 2
+    "count": 21
   },
   {
     "id": 1105,
@@ -304,6 +312,78 @@
     "count": 22
   },
   {
+    "id": 4151,
+    "handle": "braai-tools-accessories",
+    "name": "Braai Tools & Accessories",
+    "parent": "Gas & Braai",
+    "parent_handle": "gas-braai",
+    "count": 33
+  },
+  {
+    "id": 4150,
+    "handle": "braais-pizza-ovens",
+    "name": "Braais & Pizza Ovens",
+    "parent": "Gas & Braai",
+    "parent_handle": "gas-braai",
+    "count": 11
+  },
+  {
+    "id": 4147,
+    "handle": "gas-cylinders-cartridges",
+    "name": "Gas Cylinders & Cartridges",
+    "parent": "Gas & Braai",
+    "parent_handle": "gas-braai",
+    "count": 5
+  },
+  {
+    "id": 4153,
+    "handle": "gas-heaters",
+    "name": "Gas Heaters",
+    "parent": "Gas & Braai",
+    "parent_handle": "gas-braai",
+    "count": 8
+  },
+  {
+    "id": 4155,
+    "handle": "gas-spares-parts",
+    "name": "Gas Spares & Parts",
+    "parent": "Gas & Braai",
+    "parent_handle": "gas-braai",
+    "count": 38
+  },
+  {
+    "id": 4149,
+    "handle": "gas-stoves-cookers",
+    "name": "Gas Stoves & Cookers",
+    "parent": "Gas & Braai",
+    "parent_handle": "gas-braai",
+    "count": 18
+  },
+  {
+    "id": 4154,
+    "handle": "gas-water-heaters",
+    "name": "Gas Water Heaters",
+    "parent": "Gas & Braai",
+    "parent_handle": "gas-braai",
+    "count": 1
+  },
+  {
+    "id": 4152,
+    "handle": "potjies-cookware",
+    "name": "Potjies & Cookware",
+    "parent": "Gas & Braai",
+    "parent_handle": "gas-braai",
+    "count": 7
+  },
+  {
+    "id": 4148,
+    "handle": "regulators-hoses-fittings",
+    "name": "Regulators, Hoses & Fittings",
+    "parent": "Gas & Braai",
+    "parent_handle": "gas-braai",
+    "count": 19
+  },
+  {
     "id": 31,
     "handle": "host-accessories",
     "name": "Host Accessories",
@@ -341,7 +421,7 @@
     "name": "Lighting & Headlamps",
     "parent": "Lighting",
     "parent_handle": "lighting",
-    "count": 20
+    "count": 28
   },
   {
     "id": 27,
