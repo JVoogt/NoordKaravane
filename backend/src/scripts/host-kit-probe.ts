@@ -22,7 +22,7 @@ import { HOST_KIT_HANDLE, HOST_KIT_PROGRAM } from "./import-host-kit-codes"
  * HOST_KIT_PROBE=1 and the DATABASE_URL database name contains "probe" or "staging".
  * Prints `HOST_KIT_PROBE_SUMMARY {json}` and exits non-zero when a check fails.
  */
-const OTHER_HANDLE = "kampi-sticker-pack"
+const OTHER_HANDLE = "beer-glass" // any published non-kit product; kampi-sticker-pack was retired 2026-12-03
 const EFT_PROVIDER = "pp_eft_eft"
 const ADDRESS = { first_name: "Probe", last_name: "Host", address_1: "1 Probe Street", city: "Pretoria", postal_code: "0182", country_code: "za", phone: "0820000000" }
 const FIELDS = [
