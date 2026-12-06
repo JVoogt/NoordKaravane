@@ -6,6 +6,7 @@ import { getSdk, hasBackend } from '~/lib/products';
 import { zar } from '~/lib/format';
 import { u } from '~/lib/url';
 import { brand } from '~/lib/brand';
+import { optInConfig } from '~/lib/customer-reviews';
 const KAMPI = brand.key === 'kampi';
 
 Astro.response.headers.set('Cache-Control', 'private, no-store');
@@ -29,6 +30,8 @@ const free = order?.total != null && Number(order.total) === 0;
 const methodName: string = (order?.shipping_methods ?? [])[0]?.name || '';
 const pudo = /pudo/i.test(methodName);
 const collect = /collect from the workshop/i.test(methodName);
+// Google Customer Reviews opt-in: NK only, and only when the server loaded the order (we need the real email and reference).
+const gcr = !KAMPI && ref && order?.email ? optInConfig({ orderRef: ref, email: String(order.email), collect }) : null;
 const rows: [string, string][] = [
   ['Account name', b.bank.account_name], ['Bank', b.bank.bank_name], ['Account number', b.bank.account_number],
   ['Branch code', b.bank.branch_code], ['Account type', b.bank.account_type],
@@ -80,6 +83,16 @@ const rows: [string, string][] = [
     </section>
     <noscript><p class="hint mt-6">Tip: your reference is the order number shown above, with NK in front.</p></noscript>
   </div>
+  {gcr && (
+    <>
+      <script is:inline define:vars={{ gcr }}>
+        window.renderOptIn = function () {
+          window.gapi.load('surveyoptin', function () { window.gapi.surveyoptin.render(gcr); });
+        };
+      </script>
+      <script is:inline src="https://apis.google.com/js/platform.js?onload=renderOptIn" async defer></script>
+    </>
+  )}
   <script>
     // Fill the reference from this tab's checkout when the server could not load the order, fire the purchase event once, and wire the copy button.
     const root = document.querySelector<HTMLElement>('[data-order-id]');
