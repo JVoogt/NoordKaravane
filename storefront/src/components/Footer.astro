@@ -3,7 +3,10 @@ import Newsletter from './Newsletter.astro';
 import { LEGAL_LINKS, HELP_LINKS } from '~/lib/nav';
 import { business, isPlaceholder, whatsappNumber } from '~/lib/business';
 import { u, LANDING } from '~/lib/url';
+import { footerServiceLinks } from '~/lib/service-links';
 const b = business;
+// Only the NK build renders this component; the Kampi Store has its own footer.
+const workshop = footerServiceLinks('nk');
 const { floatingChat = true } = Astro.props as { floatingChat?: boolean };
 const wa = floatingChat ? whatsappNumber() : null;
 const year = new Date().getFullYear();
@@ -23,13 +26,19 @@ const link = 'flex min-h-11 items-center no-underline hover:text-wine-lit';
       <div class="mt-8 max-w-md"><Newsletter /></div>
     </div>
 
-    <div class="grid gap-10 sm:grid-cols-3">
+    <div class="grid gap-10 sm:grid-cols-2">
       <nav aria-label="Shop">
         <h2 class="label text-muted">Shop</h2>
         <ul class="mt-3">
           <li><a class={link} href={u('/')}>All products</a></li>
           <li><a class={link} href={u('/about')}>About us</a></li>
           <li><a class={link} href={LANDING}>Workshop &amp; servicing</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Workshop">
+        <h2 class="label text-muted">Workshop</h2>
+        <ul class="mt-3">
+          {workshop.map((l) => <li><a class={link} href={l.href}>{l.name}</a></li>)}
         </ul>
       </nav>
       <nav aria-label="Help">

@@ -92,7 +92,7 @@ const graph = buildGraph([orgNode(), breadcrumbNode(crumbs), faqNode(faq)]);
       </dl>
 
       {/* The address, GPS and the Maps link sit in a bar on the map frame itself, so the box says something useful
-          while Google's map loads, if it never loads, and with JavaScript off. The bar is outside the iframe, so
+          before the map is asked for, if it never loads, and with JavaScript off. The bar is outside the iframe, so
           it stays clickable and in the Tab order after the map appears. */}
       <div class="map-card">
         <div class="map-bar nums">
@@ -102,15 +102,18 @@ const graph = buildGraph([orgNode(), breadcrumbNode(crumbs), faqNode(faq)]);
           </p>
           <a class="btn btn-primary" href={mapLink} target="_blank" rel="noopener">Open in Google Maps</a>
         </div>
-        <div class="loc-map">
-          <p class="loc-map-wait" aria-hidden="true">The map loads here. If it doesn't, use Open in Google Maps above.</p>
-          <iframe src={mapEmbed} loading="lazy" title="Map of the Noord Karavane workshop" width="600" height="420"></iframe>
+        {/* No Google Maps request until the visitor asks: the script below builds the frame on the button press. */}
+        <div class="loc-map" data-map={mapEmbed}>
+          <div class="loc-map-wait">
+            <p>Use Open in Google Maps above for directions.</p>
+            <button type="button" class="btn btn-ghost loc-map-btn" data-show-map>Show the map here</button>
+          </div>
         </div>
       </div>
 
       {/* What to look for from the street: the painted wall. */}
       <figure class="loc-photo">
-        <Image src={wallSign} widths={[480, 800]} sizes="(max-width: 860px) 92vw, 600px" format="webp" quality={72} alt={`The painted Noord Karavane sign on the workshop wall, with ${BUSINESS.phone.display} and ${a.street}, ${a.locality}`} />
+        <Image src={wallSign} widths={[400, 640, 800]} sizes="(max-width: 860px) 92vw, 600px" format="webp" quality={72} alt={`The painted Noord Karavane sign on the workshop wall, with ${BUSINESS.phone.display} and ${a.street}, ${a.locality}`} />
         <figcaption>Look for this painted wall at {a.street}. Our sign is on the left, beside the Kampi one.</figcaption>
       </figure>
 
@@ -141,13 +144,26 @@ const graph = buildGraph([orgNode(), breadcrumbNode(crumbs), faqNode(faq)]);
 </Base>
 
 <script>
-  // Tabbing into Google's map moves focus inside a cross-origin frame, where neither :focus nor :focus-within
-  // matches on this page. Mark the iframe while it holds focus so its frame shows the same ring as everything else.
-  const frame = document.querySelector<HTMLIFrameElement>('.loc-map iframe');
-  if (frame) {
+  const box = document.querySelector<HTMLElement>('.loc-map');
+  const show = box?.querySelector<HTMLButtonElement>('[data-show-map]');
+  show?.addEventListener('click', () => {
+    const frame = document.createElement('iframe');
+    frame.title = 'Map of the Noord Karavane workshop';
+    frame.width = '600';
+    frame.height = '420';
+    frame.src = box!.dataset.map!;
+    // A slow or blocked map leaves the frame blank, so the note stays behind it and the loaded map covers it.
+    box!.querySelector('.loc-map-wait p')!.textContent = 'Loading the map. If nothing appears, use Open in Google Maps above.';
+    show.remove();
+    box!.appendChild(frame);
+    // Tabbing into Google's map moves focus inside a cross-origin frame, where neither :focus nor :focus-within
+    // matches on this page. Mark the iframe while it holds focus so its frame shows the same ring as everything else.
     const sync = () => frame.classList.toggle('has-focus', document.activeElement === frame);
     window.addEventListener('blur', () => setTimeout(sync, 0));
     window.addEventListener('focus', sync);
     document.addEventListener('focusin', sync);
-  }
+    // The button that had focus is gone: hand focus to what replaced it.
+    frame.focus();
+    sync();
+  });
 </script>
