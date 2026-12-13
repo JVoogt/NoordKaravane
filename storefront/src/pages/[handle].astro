@@ -9,6 +9,7 @@ import { productLd, breadcrumbLd, trunc } from '~/lib/seo';
 import { rebaseShopLinks, sanitizeHtml } from '~/lib/sanitize';
 import { brand } from '~/lib/brand';
 import KampiFacts from '~/components/kampi/ProductFacts.astro';
+import { productServiceLink } from '~/lib/service-links';
 const KAMPI = brand.key === 'kampi';
 // A literal newline after the WhatsApp label keeps the NK HTML byte-identical (S-R1).
 const NL = '\n';
@@ -24,6 +25,7 @@ if (!p) {
   return Astro.rewrite(u('/404'));
 }
 const cat = categories.find((c) => c.handle === p.categories.find((h) => categories.find((x) => x.handle === h)?.parent) ) ?? categories.find((c) => c.handle === p.categories[0]);
+const service = productServiceLink(brand.key, cat?.handle, p.categories);
 const parentCat = cat?.parent ? categories.find((c) => c.handle === cat.parent) : null;
 // Kampi: catalogue links written as /shop/<handle>/ go to this store's own base (DESIGN.md 13, decision 13).
 const html = KAMPI ? sanitizeHtml(rebaseShopLinks(p.descriptionHtml, import.meta.env.BASE_URL), { localLinks: true }) : sanitizeHtml(p.descriptionHtml);
@@ -80,7 +82,7 @@ const wa = whatsappNumber();
           <li class="flex gap-3"><span class="w-24 shrink-0 text-[0.82rem] font-semibold uppercase tracking-[0.08em] text-muted">Pay</span><span><strong>EFT, explained simply.</strong> Place your order and we show you our banking details and your reference. Pay within {windowText(b.eft_payment_window_hours)} and we get it ready. <a href={u('/how-to-order')}>How it works</a>.</span></li>
           <li class="flex gap-3"><span class="w-24 shrink-0 text-[0.82rem] font-semibold uppercase tracking-[0.08em] text-muted">Get it</span><span>Courier from {zar(b.shipping.tcg_bands[0].price_zar)} by parcel size, small parcels to a Pudo locker, free over {zar(b.shipping.free_shipping_threshold_zar)}, or <strong>collect free</strong> from our Pretoria North workshop. <a href={u('/shipping')}>Delivery details</a>.</span></li>
           <li class="flex gap-3"><span class="w-24 shrink-0 text-[0.82rem] font-semibold uppercase tracking-[0.08em] text-muted">Fitting</span><span>We can fit it at the workshop. <a href={u('/contact')}>Ask us</a>. <a href={u('/legal/returns')}>Returns and refunds</a>.</span></li>
-        </ul>}
+        </ul>}{service && <p class="mt-4 text-[0.98rem]">{service.before}<a href={service.href}>{service.label}</a>.</p>}
       </div>
     </div>
   </article>

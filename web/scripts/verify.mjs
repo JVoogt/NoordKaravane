@@ -664,7 +664,7 @@ for (const route of have) {
     const facts = (loc?.querySelectorAll('.find-facts > div > dt') ?? []).map((d) => squash(d.text));
     report(JSON.stringify(facts) === JSON.stringify(['Address', 'Workshop hours', 'Call']) && !!loc?.querySelector(`.find-facts a[href="${TEL}"]`), '16 pages', `${FIND} address, hours and the number are one ruled list`, facts.join(' | '));
     const sign = loc?.querySelector('figure.loc-photo img')?.getAttribute('alt') ?? '';
-    report(sign.includes('painted Noord Karavane sign') && !!loc?.querySelector('.map-card iframe[title]') && !!loc?.querySelector('.map-card .map-bar a[href*="maps.google.com"]'), '16 pages', `${FIND} street sign photo and the map card with its own Maps link`, sign || 'no figure.loc-photo img');
+    report(sign.includes('painted Noord Karavane sign') && loc?.querySelectorAll('.map-card iframe').length === 0 && (loc?.querySelector('.map-card .loc-map')?.getAttribute('data-map') ?? '').includes('output=embed') && !!loc?.querySelector('.map-card button[data-show-map]') && !!loc?.querySelector('.map-card .map-bar a[href*="maps.google.com"]'), '16 pages', `${FIND} street sign photo and the map card with its own Maps link`, sign || 'no figure.loc-photo img');
     const links = (loc?.querySelectorAll('.loc-services a') ?? []).map((a) => a.getAttribute('href'));
     report(JSON.stringify(links) === JSON.stringify(SERVICE_ROUTES), '16 pages', `${FIND} lists the five service pages`, links.join(' '));
   }
@@ -732,6 +732,31 @@ for (const route of have) {
     report(!!scope && notInPage.length === 0, '17 client hooks', `${route} ${rootSel} carries every hook its script binds to`, !scope ? `no ${rootSel}` : notInPage.length ? `not in the page: ${notInPage.join(', ')}` : hooks.join(' '));
     report(notInScript.length === 0, '17 client hooks', `${route} the shipped script still asks for the same selectors`, notInScript.length ? `in no built script: ${notInScript.join(', ')}` : `${hooks.length + 1} selectors found in the build`);
   }
+}
+
+// 18. No tag script, map or other third-party resource is written into the served markup: they are asked for later.
+{
+  const outside = [...pages].flatMap(([r, p]) => p.root.querySelectorAll('script[src], iframe[src]').filter((n) => !n.closest('noscript')).map((n) => n.getAttribute('src')).filter((src) => /^(https?:)?\/\//.test(src)).map((src) => `${r} ${src}`));
+  report(pages.size > 0 && outside.length === 0, '18 first paint', 'no third-party script or frame is in the served markup', outside.join(', '));
+}
+
+// 19. Every built page, 404 included, carries the inline tag loader with all three IDs: without it no page view, no
+// contact click and no ad conversion is recorded, and nothing else in this file would notice. Only an inline script's
+// own text counts (the noscript pixel image repeats one ID). The IDs are typed here by hand, never read from src.
+{
+  const IDS = ['GTM-5SDSQR78', 'G-02SGNS5MWB', '1771834747217902'];
+  const carries = (s) => !s.getAttribute('src') && s.text.includes('installTags(window, document,') && IDS.every((id) => s.text.includes(`"${id}"`));
+  const without = htmlFiles.filter((f) => !parse(readFileSync(f, 'utf8')).querySelectorAll('script').some(carries)).map((f) => relative(DIST, f));
+  report(htmlFiles.length > 0 && without.length === 0, '19 tags', `the inline tag loader with all three IDs is on every built page (${htmlFiles.length})`, without.length ? `missing on: ${without.join(', ')}` : '');
+}
+
+// 20. Find us wall-sign photo: the three responsive widths, at the quality the redesign chose for it.
+{
+  const srcset = pages.get('/find-us/')?.root.querySelector('figure.loc-photo img')?.getAttribute('srcset') ?? '';
+  const widths = [...srcset.matchAll(/ (\d+)w/g)].map((m) => m[1]).join(',');
+  const source = readFileSync(join(WEB, 'src/pages/find-us.astro'), 'utf8');
+  const quality = source.match(/<Image src=\{wallSign\}[^>]*quality=\{(\d+)\}/)?.[1];
+  report(widths === '400,640,800' && quality === '72', '20 photo', '/find-us/ wall-sign photo is offered at 400, 640 and 800 wide, quality 72', `widths=${widths || 'none'} quality=${quality ?? 'none'}`);
 }
 
 if (failures > 0) {

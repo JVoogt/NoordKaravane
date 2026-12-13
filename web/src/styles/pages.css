@@ -74,7 +74,7 @@
 }
 
 /* Service body (markdown): ruled sub-heads, ruled lists. Repairs sets its three kinds of repair side by side;
-   the others set two columns, each H2 starting one, so the markdown needs no wrappers. */
+   solar sets two columns of two sections, the third H2 starting the second, so the markdown needs no wrappers. */
 .svc-body h2 { padding-top: 16px; border-top: 3px solid var(--ink); font-size: clamp(1.75rem, 2.6vw, 2.25rem); line-height: 1; }
 .svc-body p { max-width: 34.875em; margin-top: 12px; color: var(--text-dim); text-wrap: pretty; }
 .svc-body ul { margin-top: 16px; border-top: 1px solid var(--rule); }
@@ -85,7 +85,8 @@
 @media (min-width: 861px) {
   .svc-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, auto); grid-auto-flow: column; column-gap: clamp(28px, 4vw, 56px); }
   .svc-split { columns: 2; column-gap: clamp(32px, 5vw, 80px); }
-  .svc-split > h2 ~ h2 { break-before: column; }
+  .svc-split > h2:nth-of-type(3) { break-before: column; }
+  .svc-split > h2:nth-of-type(even) { margin-top: 40px; }
   .svc-split > * { break-inside: avoid; }
 }
 @media (max-width: 860px) {
@@ -236,7 +237,8 @@
 .map-bar-addr span { font-size: 0.95rem; color: var(--text-dim); }
 .loc-map { position: relative; min-height: 320px; background: var(--ground-2); }
 .loc-map iframe { position: relative; display: block; width: 100%; height: 100%; min-height: 320px; border: 0; }
-.loc-map-wait { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; font-size: 0.95rem; color: var(--text-dim); }
+.loc-map-wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; font-size: 0.95rem; color: var(--text-dim); }
+html:not(.js) .loc-map-btn { display: none; }
 /* Tabbing into Google's map controls: show where focus went. */
 .loc-map:focus-within, .loc-map iframe:focus, .loc-map iframe.has-focus { outline: 3px solid var(--focus); outline-offset: -3px; }
 /* Cropped to the painted wall (the lower half of the photo). */

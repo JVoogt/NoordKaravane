@@ -6,6 +6,7 @@ import { breadcrumbLd } from '~/lib/seo';
 import { u } from '~/lib/url';
 import { CATEGORY_IMAGES } from '~/lib/category-config';
 import { brand } from '~/lib/brand';
+import { categoryServiceLink } from '~/lib/service-links';
 const KAMPI = brand.key === 'kampi';
 
 const { handle } = Astro.params;
@@ -13,6 +14,7 @@ const { products, categories, error } = await getCatalogue();
 const cat = categories.find((c) => c.handle === handle);
 if (!cat) { Astro.response.headers.set('Cache-Control', 'no-store'); return Astro.rewrite(u('/404')); }
 if (error) Astro.response.headers.set('Cache-Control', 'no-store');
+const service = categoryServiceLink(brand.key, cat.handle);
 const parent = cat.parent ? categories.find((c) => c.handle === cat.parent) : null;
 const filtered = [...Astro.url.searchParams.keys()].some((k) => ['sort', 'q', 'show'].includes(k));
 const crumbs = [{ name: 'Home', path: '/' }, { name: 'Shop', path: u('/') }, ...(parent ? [{ name: parent.name, path: u(`/category/${parent.handle}/`) }] : []), { name: cat.name, path: u(`/category/${cat.handle}/`) }];
@@ -24,7 +26,7 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'Shop', path: u('/') }, ...
     <div class="flex items-center gap-5">
       {CATEGORY_IMAGES[cat.handle] && <img src={u(CATEGORY_IMAGES[cat.handle])} alt="" width="112" height="112" class={'h-20 w-20 shrink-0 object-contain bg-paper-3 sm:h-28 sm:w-28' + (KAMPI ? ' kampi-well' : '')} />}
       <h1 class="display text-[clamp(2.8rem,9vw,6rem)]">{cat.name}</h1>
-    </div>
+    </div>{service && <p class="mt-4 text-[0.98rem]">{service.before}<a href={service.href}>{service.label}</a>.</p>}
   </div>
   <div class="wrap pb-10 pt-4"><ShopList products={products} categories={categories} error={error} basePath={u(`/category/${cat.handle}/`)} lockedCategory={cat.handle} /></div>
 </Base>

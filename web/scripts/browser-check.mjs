@@ -93,15 +93,17 @@ function record(page, width, check, ok, detail = '') {
   rows.push({ page, width, check, result: ok ? 'PASS' : 'FAIL', detail });
 }
 
-// Every page the checks open comes from here. The live Google Maps embed on /find-us/ is aborted: it is a
-// third-party frame that can keep the network busy past the 30s navigation limit, and no row needs the real map
-// (the rows about the map frame assert what the page itself provides).
+// Every page the checks open comes from here. Google Maps is aborted: the frame on /find-us/ is built only on request,
+// it can keep the network busy past the 30s navigation limit, and no row needs the real map.
+// The tag hosts are answered with empty stubs: a production build carries the live GTM, GA4 and pixel IDs, so this
+// run must not send them hits.
 // It also listens for what the page itself reports: an uncaught exception (pageerror) or a console error. They are
 // kept per checked page (the row label visit() was given) and judged in one row per page at the end of the run.
 // A request the run blocks on purpose logs "Failed to load resource" for its own URL: those are not the page's
 // fault and are left out, by URL (see expectFailure).
 const pageProblems = new Map(); // row page -> Set of messages
 const BLOCKED_ON_PURPOSE = [/maps\.google\.com/, /google\.com|gstatic\.com|googleapis\.com/];
+const TAG_HOSTS = /googletagmanager\.com|connect\.facebook\.net|google-analytics\.com|analytics\.google\.com|facebook\.com\/tr|doubleclick\.net/;
 const labelOf = new WeakMap(); // page -> the row page of its last visit()
 const expected = new WeakMap(); // page -> extra URL patterns whose load failure this page expects
 function expectFailure(page, pattern) {
@@ -115,6 +117,7 @@ function noteProblem(page, message) {
 async function openPage(context) {
   const page = await context.newPage();
   await page.route(/maps\.google\.com/, (r) => r.abort());
+  await page.route(TAG_HOSTS, (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
   // Shared by the Tab walks: where the focus ring of a focused element is drawn, and whether one is drawn at all.
   // A radio drawn at opacity 0 (.picks) shows its ring on the label text beside it, so that text is what is read:
   // the radio's own outline is there in the computed style and invisible on screen.
@@ -1346,32 +1349,110 @@ for (const [path, nojsRow, width] of NOJS_PASSES) await guarded(path, nojsRow, {
       return { href: a?.getAttribute('href') ?? null, visible: !!a && a.checkVisibility(), addr: document.querySelector('.map-bar-addr')?.textContent.replace(/\s+/g, ' ').trim() ?? '' };
     });
     record(path, nojsRow, 'map bar: address, GPS and an "Open in Google Maps" link without JavaScript', m.visible && !!m.href && /252 General Beyers Street/.test(m.addr) && /GPS -25\.\d+, 28\.\d+/.test(m.addr), JSON.stringify(m));
+    const box = await page.evaluate(() => {
+      const show = document.querySelector('.loc-map [data-show-map]');
+      return { button: !!show, shown: !!show && show.checkVisibility(), iframes: document.querySelectorAll('.map-card iframe').length, text: document.querySelector('.loc-map-wait p')?.textContent.trim() ?? '' };
+    });
+    record(path, nojsRow, 'map box without JavaScript: says to use the link, no frame and no dead button', box.button && !box.shown && box.iframes === 0 && box.text.includes('Open in Google Maps'), JSON.stringify(box));
   }
 });
 
-// Map before it loads: Google blocked entirely, so the frame shows only what the page itself provides.
+// Map on request: nothing of Google Maps is asked for until the button is used; the card is useful without it.
 for (const width of PAGES.includes('/find-us/') ? [390, 1440] : []) await guarded('/find-us/', width, { viewport: { width, height: 900 } }, async (page) => {
+  const mapRequests = [];
+  page.on('request', (r) => { if (/maps\.google\.|google\.com\/maps|maps\.g(oogleapis|static)\./.test(r.url())) mapRequests.push(r.url()); });
   await page.route(/google\.com|gstatic\.com|googleapis\.com/, (r) => r.abort());
-  if (!(await visit(page, BASE + '/find-us/', 'load', '/find-us/', width))) return;
+  if (!(await visit(page, BASE + '/find-us/', 'networkidle', '/find-us/', width))) return;
   const m = await page.evaluate(() => {
     const vis = (el) => !!el && el.checkVisibility() && el.getBoundingClientRect().height > 0;
-    const wait = document.querySelector('.loc-map-wait');
-    const btn = document.querySelector('.map-bar a.btn-primary');
-    btn?.scrollIntoView({ block: 'center', behavior: 'instant' });
-    const r = btn?.getBoundingClientRect();
-    // The button must be the element actually hit at its centre (nothing, such as an empty iframe, on top of it).
-    const hit = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
-    return { wait: vis(wait) ? wait.textContent.trim() : null, btn: vis(btn), clickable: !!hit && (hit === btn || btn.contains(hit)), addr: vis(document.querySelector('.map-bar-addr')) };
+    const hit = (el) => {
+      el?.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const r = el?.getBoundingClientRect();
+      // The button must be the element actually hit at its centre (nothing on top of it).
+      const at = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
+      return !!at && (at === el || el.contains(at));
+    };
+    const link = document.querySelector('.map-bar a.btn-primary');
+    const show = document.querySelector('.loc-map [data-show-map]');
+    return {
+      iframes: document.querySelectorAll('.map-card iframe').length,
+      link: vis(link) && hit(link),
+      show: vis(show) && hit(show),
+      showH: show?.getBoundingClientRect().height ?? 0,
+      addr: vis(document.querySelector('.map-bar-addr')),
+    };
   });
-  record('/find-us/', width, 'map placeholder: address, GPS and a clickable Maps button before the iframe loads', !!m.wait && m.btn && m.clickable && m.addr, JSON.stringify(m));
-  // Keyboard: focusing the map iframe draws a ring on its frame.
-  await page.focus('.loc-map iframe');
-  const ring = await page.evaluate(() => {
+  record('/find-us/', width, 'map not requested on load: no frame, no Maps request, address, Maps link and "show" button usable', m.iframes === 0 && mapRequests.length === 0 && m.link && m.show && m.showH >= 44 && m.addr, JSON.stringify({ ...m, requests: mapRequests.length }));
+  // Keyboard: the button is a Tab stop, Enter builds the frame, focus lands on it and its ring is drawn.
+  await page.focus('.loc-map [data-show-map]');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+  const after = await page.evaluate(() => {
+    const frame = document.querySelector('.loc-map iframe');
     const cs = getComputedStyle(document.querySelector('.loc-map'));
-    return { style: cs.outlineStyle, w: parseFloat(cs.outlineWidth), focused: document.activeElement?.tagName };
+    return { title: frame?.getAttribute('title') ?? null, src: frame?.getAttribute('src') ?? '', h: frame?.getBoundingClientRect().height ?? 0, focused: !!frame && document.activeElement === frame, style: cs.outlineStyle, w: parseFloat(cs.outlineWidth) };
   });
-  record('/find-us/', width, 'map frame shows a focus ring while the map has keyboard focus', ring.focused === 'IFRAME' && ring.style !== 'none' && ring.w > 0, JSON.stringify(ring));
+  // Maps is blocked in this context, the same as a slow or refused frame: the box must still say something.
+  const waiting = await page.evaluate(() => ({ text: document.querySelector('.loc-map-wait p')?.textContent.trim() ?? '', button: !!document.querySelector('.loc-map [data-show-map]') }));
+  record('/find-us/', width, 'after the button, the box keeps a "Loading the map" note that points to the Maps link, and the button is gone', waiting.text.startsWith('Loading the map.') && waiting.text.includes('Open in Google Maps') && !waiting.button, JSON.stringify(waiting));
+  record('/find-us/', width, 'Enter on the button loads the titled map frame and only then requests Maps', !!after.title && after.src.includes('output=embed') && after.h >= 260 && mapRequests.length > 0, JSON.stringify({ ...after, requests: mapRequests.length }));
+  record('/find-us/', width, 'map frame shows a focus ring while the map has keyboard focus', after.focused && after.style !== 'none' && after.w > 0, JSON.stringify(after));
 });
+
+// Third-party tags: none during initial render, and a contact click made before they arrive is still queued.
+const TAG_SCRIPTS = ['googletagmanager.com/gtm.js', 'googletagmanager.com/gtag/js', 'connect.facebook.net/en_US/fbevents.js'];
+function tagCounts(page) {
+  return page.evaluate(() => {
+    const layer = (window.dataLayer ?? []).map((x) => (x.event ? x : Array.from(x)));
+    const pixel = (window.fbq?.queue ?? []).map((x) => Array.from(x));
+    return {
+      config: layer.filter((x) => x[0] === 'config').length,
+      pageView: pixel.filter((x) => x[1] === 'PageView').length,
+      layerClick: layer.filter((x) => x.event === 'whatsapp_click').length,
+      gaClick: layer.filter((x) => x[0] === 'event' && x[1] === 'whatsapp_click').length,
+      contact: pixel.filter((x) => x[1] === 'Contact').length,
+    };
+  });
+}
+// Both rows watch from inside the page (addInitScript runs first), so neither races a fast local load.
+const TAG_SELECTOR = TAG_SCRIPTS.map((t) => `script[src*="${t}"]`).join(',');
+for (const path of PAGES) {
+  await guarded(path, 'tags', { viewport: { width: 390, height: 900 } }, async (page) => {
+    await page.addInitScript((selector) => {
+      // This listener is added before the loader's, and its timeout is queued before any wait the loader could set.
+      window.addEventListener('load', () => {
+        const atLoad = document.querySelectorAll(selector).length;
+        setTimeout(() => { window.__tagLoad = { atLoad, nextTask: document.querySelectorAll(selector).length }; }, 0);
+      });
+    }, TAG_SELECTOR);
+    const asked = [];
+    page.on('request', (r) => { const hit = TAG_SCRIPTS.find((t) => r.url().includes(t)); if (hit) asked.push(hit); });
+    if (!(await visit(page, BASE + path, 'load', path, 'tags'))) return;
+    await page.waitForFunction(() => window.__tagLoad);
+    const t = await page.evaluate(() => window.__tagLoad);
+    await page.waitForTimeout(300);
+    record(path, 'tags', 'no tag script before the load event, all three requested at it with no wait', t.atLoad === 0 && t.nextTask === 3 && asked.length === 3 && new Set(asked).size === 3, `at load=${t.atLoad}, next task=${t.nextTask}, requested=${asked.length}`);
+  });
+  await guarded(path, 'tags', { viewport: { width: 390, height: 900 } }, async (page) => {
+    await page.addInitScript((selector) => {
+      // DOMContentLoaded always comes before load, so this click is made before the loader's own trigger.
+      document.addEventListener('DOMContentLoaded', () => {
+        const before = document.querySelectorAll(selector).length;
+        const a = document.querySelector('a[href*="wa.me/"]');
+        // Runs after the loader's capture listener: keeps the click from opening WhatsApp.
+        a?.addEventListener('click', (e) => e.preventDefault());
+        a?.click();
+        window.__tagClick = { clicked: !!a, before, after: document.querySelectorAll(selector).length };
+      });
+    }, TAG_SELECTOR);
+    if (!(await visit(page, BASE + path, 'domcontentloaded', path, 'tags'))) return;
+    await page.waitForFunction(() => window.__tagClick);
+    const t = await page.evaluate(() => window.__tagClick);
+    const c = await tagCounts(page);
+    const once = Object.values(c).every((n) => n === 1);
+    record(path, 'tags', 'a WhatsApp click before the scripts arrive is queued once everywhere and loads them', t.clicked && t.before === 0 && t.after === 3 && once, `${JSON.stringify(t)} ${JSON.stringify(c)}`);
+  });
+}
 
 // Shift+Tab focus visibility and reduced motion, per page at a phone and a desktop width.
 for (const path of PAGES) {
@@ -1673,18 +1754,19 @@ for (const width of [390, 1440]) await guarded('/services/nope/', width, { viewp
   expectFailure(page, /\/services\/nope\/$/);
   const res = await visit(page, BASE + '/services/nope/', 'networkidle', '/services/nope/', width);
   if (!res) return;
-  const s = await page.evaluate(() => ({
+  const s = await page.evaluate((tagScripts) => ({
     h1: document.querySelector('h1')?.textContent.trim() ?? null,
     bg: getComputedStyle(document.body).backgroundColor,
     font: getComputedStyle(document.querySelector('h1') ?? document.body).fontFamily,
     nav: !!document.querySelector('.nav a.nav-call'),
     // The site's own assets must be root-relative. In production Cloudflare's edge injects its Web Analytics beacon
-    // (https://static.cloudflareinsights.com/beacon.min.js/...), which is not ours: exactly that origin is exempt.
+    // (https://static.cloudflareinsights.com/beacon.min.js/...), which is not ours: exactly that origin is exempt,
+    // and so are the three tag scripts the loader adds at the load event.
     rel: [...document.querySelectorAll('link[rel=stylesheet],script[src]')]
       .map((n) => n.getAttribute('href') ?? n.getAttribute('src'))
-      .filter((u) => !u.startsWith('https://static.cloudflareinsights.com/beacon.min.js'))
+      .filter((u) => !u.startsWith('https://static.cloudflareinsights.com/beacon.min.js') && !tagScripts.some((t) => new URL(u, location.href).href.startsWith(`https://${t.startsWith('google') ? 'www.' : ''}${t}`)))
       .every((u) => u.startsWith('/')),
-  }));
+  }), TAG_SCRIPTS);
   record('/services/nope/', width, 'missing nested URL is a 404 that renders styled', res?.status() === 404 && s.h1 === 'Page not found.' && s.bg === 'rgb(243, 243, 240)' && /bebas/i.test(s.font) && s.nav && s.rel, `status=${res?.status()} h1=${s.h1} bg=${s.bg} font=${s.font.slice(0, 20)} nav=${s.nav} rootRelative=${s.rel}`);
 });
 
