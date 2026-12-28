@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { backendAvailable, client, errMsg, ga4Items, getCart, publishCount, reloadCart, setCartId, setShippingMethod, type Cart } from '../scripts/cart-client';
 import { zar } from './format';
 import { quoteHref, quoteLines } from '../lib/quote';
+import { cartWeightG, kg } from '../lib/free-delivery';
 import { errInfo, isNetworkError, optionsLoader, placeCheck, stopCopy, summaryTotals, type OptionsState } from '../lib/promo';
 import { cartLoadMsg } from '../lib/cart-load';
 import PromoCode from './PromoCode';
@@ -16,7 +17,7 @@ const KAMPI = __BRAND__ === 'kampi';
 
 interface Props {
   quoteHandles: string[];
-  eftWindowHours: number; leadTime: string; freeShipping: number; pudoMaxWeightG: number; collectEnabled: boolean;
+  eftWindowHours: number; leadTime: string; freeShipping: number; freeMaxWeightG: number; pudoMaxWeightG: number; collectEnabled: boolean;
   workshop: { address_1: string; city: string; province: string; postal_code: string };
   /** Passed on NK only (unread here); the Kampi page leaves it out. */
   bank?: { account_name: string; bank_name: string };
@@ -35,8 +36,6 @@ const PAYFAST = 'pp_payfast_payfast';
 
 const isPudo = (o?: Opt) => !!o && (/pudo/i.test(o.name) || o.data?.id === 'pudo-locker');
 const isCollect = (o?: Opt) => !!o && (o.data?.id === 'workshop-collect' || /collect from the workshop/i.test(o.name));
-/** Total parcel weight in grams, from the variant weights the cart returns. Unknown weights count as 0 (the backend re-checks). */
-const cartWeightG = (c: Cart | null) => (c?.items ?? []).reduce((s, i) => s + Number(i.variant?.weight ?? 0) * i.quantity, 0);
 
 type F = Record<string, string>;
 const EMPTY: F = { email: '', first_name: '', last_name: '', phone: '', address_1: '', address_2: '', city: '', province: '', postal_code: '', locker: '' };
@@ -129,7 +128,7 @@ export default function Checkout(props: Props) {
    */
   const serverShipId = (c: Cart | null) => {
     const m = c?.shipping_methods?.[0];
-    return m && !(/pudo/i.test(m.name || '') && cartWeightG(c) > props.pudoMaxWeightG) ? m.shipping_option_id : '';
+    return m && !(/pudo/i.test(m.name || '') && cartWeightG(c.items) > props.pudoMaxWeightG) ? m.shipping_option_id : '';
   };
 
   const eventId = () => {
@@ -140,7 +139,7 @@ export default function Checkout(props: Props) {
     } catch { return crypto.randomUUID(); }
   };
 
-  const heavy = cartWeightG(cart) > props.pudoMaxWeightG;
+  const heavy = cartWeightG(cart?.items) > props.pudoMaxWeightG;
   // CONTRACT: hide Pudo when the parcel is over the locker limit (the backend lists it but prices it as courier).
   const visibleOpts = opts.filter((o) => !(isPudo(o) && heavy));
   const selected = visibleOpts.find((o) => o.id === shipId);
@@ -403,7 +402,7 @@ export default function Checkout(props: Props) {
                 <input type="radio" name="shipping" value={o.id} checked={shipId === o.id} onChange={() => chooseShipping(o)} disabled={shipBusy || placing || promoBusy} />
                 <span class="choice__body">
                   <span class="flex items-baseline justify-between gap-3"><strong class="font-display text-[1.05rem] uppercase">{o.name}</strong><span class="typed font-bold">{amount == null ? 'Price not available' : free ? 'Free' : zar(amount)}</span></span>
-                  <span class="text-[0.92rem] text-muted">{isPudo(o) ? 'Small parcels only. Collect from a Pudo locker near you, any time of day.' : isCollect(o) ? `Free. Collect from ${props.workshop.address_1}, ${props.workshop.city}, Mon to Thu 08:00 to 16:00, Fri 08:00 to 14:00. We contact you when it is ready.` : 'Delivered to your door by The Courier Guy. Price depends on parcel size.'}{isCollect(o) ? '' : <> Free over {zar(props.freeShipping)} for parcels up to 5 kg.</>}</span>
+                  <span class="text-[0.92rem] text-muted">{isPudo(o) ? 'Small parcels only. Collect from a Pudo locker near you, any time of day.' : isCollect(o) ? `Free. Collect from ${props.workshop.address_1}, ${props.workshop.city}, Mon to Thu 08:00 to 16:00, Fri 08:00 to 14:00. We contact you when it is ready.` : 'Delivered to your door by The Courier Guy. Price depends on parcel size.'}{isCollect(o) ? '' : cartWeightG(cart.items) > props.freeMaxWeightG ? <> Free delivery does not apply: this order weighs more than {kg(props.freeMaxWeightG)}.</> : <> Free over {zar(props.freeShipping)} on orders up to {kg(props.freeMaxWeightG)}.</>}</span>
                   {unconfirmed && amount != null && <span class="hint">We could not confirm this price. It is checked again when you place your order.</span>}
                 </span>
               </label>

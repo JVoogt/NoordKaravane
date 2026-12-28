@@ -5,12 +5,13 @@ import { cartLoadMsg } from '../lib/cart-load';
 import { errInfo } from '../lib/promo';
 import { zar } from './format';
 import { quoteHref, quoteLines } from '../lib/quote';
+import { cartWeightG, freeDelivery, kg } from '../lib/free-delivery';
 import PromoCode from './PromoCode';
 import { clientCopy } from '@brand-copy';
 
 const { ui } = clientCopy;
 
-export default function Cart({ freeShipping, quoteHandles }: { freeShipping: number; quoteHandles: string[] }) {
+export default function Cart({ freeShipping, freeMaxWeightG, quoteHandles }: { freeShipping: number; freeMaxWeightG: number; quoteHandles: string[] }) {
   const [cart, setCart] = useState<CartT | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -60,6 +61,7 @@ export default function Cart({ freeShipping, quoteHandles }: { freeShipping: num
   const subtotal = cart!.original_item_total ?? cart!.item_total ?? cart!.subtotal;
   // Free delivery follows the courier's basis, item_total (post-discount).
   const shipBasis = cart!.item_total ?? cart!.subtotal;
+  const promise = freeDelivery(shipBasis, cartWeightG(items), { thresholdZar: freeShipping, maxWeightG: freeMaxWeightG });
   const toFree = Math.max(0, freeShipping - shipBasis);
   const pct = Math.min(100, Math.round((shipBasis / freeShipping) * 100));
 
@@ -102,8 +104,8 @@ export default function Cart({ freeShipping, quoteHandles }: { freeShipping: num
         </dl>
         <PromoCode idPrefix="cart" cart={cart!} onCart={(c) => { setCart(c); publishCount(c); }} disabled={!!busyId} onBusy={setPromoBusy} />
         {quoted.length === 0 && <div class="mt-4" aria-live="polite">
-          {toFree > 0 ? <p class="text-[0.92rem]">Add <strong>{zar(toFree)}</strong> more for free delivery (parcels up to 5 kg).</p> : <p class="text-[0.92rem] font-bold text-moss-deep">You have free shipping.</p>}
-          <div class="mt-2 h-2 border border-ink bg-paper" role="presentation"><div class="h-full bg-wine" style={{ width: pct + '%' }} /></div>
+          {promise === 'heavy' ? <p class="text-[0.92rem]">This order weighs more than {kg(freeMaxWeightG)}, so free delivery does not apply. The courier price shows at checkout, or <strong>collect free</strong>.</p> : promise === 'short' ? <p class="text-[0.92rem]">Add <strong>{zar(toFree)}</strong> more for free delivery (orders up to {kg(freeMaxWeightG)}).</p> : <p class="text-[0.92rem] font-bold text-moss-deep">You have free shipping.</p>}
+          {promise !== 'heavy' && <div class="mt-2 h-2 border border-ink bg-paper" role="presentation"><div class="h-full bg-wine" style={{ width: pct + '%' }} /></div>}
         </div>}
         {quoted.length > 0 ? (
           <div class="mt-6 grid gap-3" role="alert">

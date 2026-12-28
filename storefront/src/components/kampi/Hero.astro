@@ -35,7 +35,7 @@ const ship = shippingFacts(loadBusiness());
       </figure>
     ) : (
       <ul class="grid gap-3 text-[0.98rem]">
-        {ship.freeOverZar != null && <li class="border-l-2 border-[var(--kampi-sand-light)] pl-4"><strong>Free delivery over {zar(ship.freeOverZar)}</strong>{ship.freeMaxKg != null && ` on parcels up to ${ship.freeMaxKg} kg`}</li>}
+        {ship.freeOverZar != null && <li class="border-l-2 border-[var(--kampi-sand-light)] pl-4"><strong>Free delivery over {zar(ship.freeOverZar)}</strong>{ship.freeMaxKg != null && ` on orders up to ${ship.freeMaxKg} kg`}</li>}
         <li class="border-l-2 border-[var(--kampi-sand-light)] pl-4"><strong>Collect free</strong> in Pretoria North</li>
         <li class="border-l-2 border-[var(--kampi-sand-light)] pl-4"><strong>Pay by EFT</strong> from your banking app</li>
       </ul>
