@@ -7,7 +7,7 @@ const path = Astro.url.pathname;
 const cur = (href: string) => (href === u('/') ? (path === u('/').replace(/\/$/, '') || path === u('/') || path.startsWith(u('/category/')) ? 'page' : undefined) : path === href || path.startsWith(href + '/') ? 'page' : undefined);
 ---
 <div class="bg-wine text-center text-paper">
-  <p class="px-4 py-2 text-[0.78rem] font-medium uppercase tracking-[0.08em]"><span class="max-sm:hidden">Authorised Kampi agent &middot; Collect free from our Pretoria North workshop &middot; </span>Free delivery over {zar(business.shipping.free_shipping_threshold_zar)} &middot; Pay by EFT</p>
+  <p class="px-4 py-2 text-[0.78rem] font-medium uppercase tracking-[0.08em]"><span class="max-sm:hidden">Authorised Kampi agent &middot; Collect free from our Pretoria North workshop &middot; </span>Free delivery over {zar(business.shipping.free_shipping_threshold_zar)}, up to {business.shipping.free_shipping_max_weight_g / 1000} kg<span class="max-[420px]:hidden"> &middot; Pay by EFT</span></p>
 </div>
 <header class="sticky top-0 z-50 border-b border-ink-3 bg-paper/90 backdrop-blur">
   <div class="wrap flex h-[4.25rem] items-center justify-between gap-4">

@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { u } from '../lib/url';
 import { quoteHref } from '../lib/quote';
+import { kg } from '../lib/free-delivery';
 import { revealDelta } from '../lib/reveal';
 import { clientCopy } from '@brand-copy';
 
 const { buyDeliveryLine: bdl, quoteLine: ql } = clientCopy;
 
-interface V { id: string; sku: string; price: number | null; options: Record<string, string> }
+interface V { id: string; sku: string; price: number | null; weightG: number | null; options: Record<string, string> }
 interface Opt { name: string; values: string[] }
-interface Props { handle: string; title: string; options: Opt[]; variants: V[]; freeShipping: number; live: boolean; quote?: boolean }
+interface Props { handle: string; title: string; options: Opt[]; variants: V[]; freeShipping: number; freeMaxWeightG: number; live: boolean; quote?: boolean }
 
 const zar = (n: number | null) => (n == null ? '' : 'R' + n.toLocaleString('en-ZA', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2 }).replace(/ /g, ' '));
 const isColour = (n: string) => /colou?r/i.test(n);
@@ -49,6 +50,9 @@ export default function ProductBuy(p: Props) {
   const prices = (partial.length ? partial : p.variants).map((v) => v.price).filter((x): x is number => typeof x === 'number');
   const lo = prices.length ? Math.min(...prices) : null;
   const hi = prices.length ? Math.max(...prices) : null;
+  // Too heavy for free delivery even alone, in every variant still possible: do not advertise it here.
+  const candidates = partial.length ? partial : p.variants;
+  const tooHeavy = candidates.length > 0 && candidates.every((v) => (v.weightG ?? 0) > p.freeMaxWeightG);
   const shown = variant?.price ?? lo;
   const ranged = !variant && lo !== hi;
 
@@ -123,7 +127,7 @@ export default function ProductBuy(p: Props) {
         </button>
         <p class="mt-3 flex items-start gap-2 text-[0.95rem] text-muted">
           <svg class="mt-0.5 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" /><circle cx="7" cy="18" r="1.6" /><circle cx="17" cy="18" r="1.6" /></svg>
-          <span>{bdl.beforePrice}{zar(p.freeShipping)}{bdl.afterPrice}<strong class="text-ink">{bdl.strong}</strong>{bdl.after}</span>
+          <span>{tooHeavy ? 'Free delivery does not apply to this item. Courier price at checkout' : <>{bdl.beforePrice}{zar(p.freeShipping)} on orders up to {kg(p.freeMaxWeightG)}</>}{bdl.afterPrice}<strong class="text-ink">{bdl.strong}</strong>{bdl.after}</span>
         </p>
       </div>
       )}
